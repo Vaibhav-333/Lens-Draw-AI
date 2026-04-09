@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Draw neon light strokes in 3D space with your bare hands. AR canvas powered by computer vision and hand gesture recognition.">
+  <meta name="author" content="Vaibhav Awasthi">
+  <meta property="og:title" content="LensDrawAI — Draw Light With Your Hands">
+  <meta property="og:description" content="A browser-based AR canvas. Raise your finger to draw glowing plasma strokes in 3D space. Pinch to OCR. Clap to shatter.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#00ffff">
+  <title>LensDrawAI</title>
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three":         "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+      "cannon-es":     "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <!-- Layer 1: Three.js webcam background -->
+  <canvas id="canvas"></canvas>
+
+  <!-- Layer 2: Dark cinematic veil — webcam shows through -->
+  <div id="dark-overlay"></div>
+
+  <!-- Layer 3: 2D plexus / shape overlay -->
+  <canvas id="draw-canvas"></canvas>
+
+  <!-- Layer 3: CSS cursor dot -->
+  <div id="cursor-dot"></div>
+
+  <!-- Layer 4: HUD (pointer-events disabled except interactive controls) -->
+  <div id="hud">
+
+    <!-- ══ INFO PANEL (top-left) ════════════════════════════════════════════ -->
+    <div id="info-panel">
+
+      <div class="panel-header">
+        <span class="panel-title">LENS<span class="title-accent">DRAW</span>AI</span>
+        <div class="header-dot"></div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <div class="info-row">
+        <span class="info-key">Mode</span>
+        <span class="info-val glow" id="info-mode">READY</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Color</span>
+        <span class="info-val color-row">
+          <span id="color-dot" class="color-dot"></span>
+          <span id="info-color">WHITE</span>
+        </span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Brush</span>
+        <span class="info-val brush-ctrl">
+          <button id="brush-down" class="ctrl-btn">−</button>
+          <span id="info-brush">8px</span>
+          <button id="brush-up"   class="ctrl-btn">+</button>
+        </span>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <div class="info-row">
+        <span class="info-key">Hand</span>
+        <span class="info-val" id="info-hand">❌  NONE</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">FPS</span>
+        <span class="info-val accent" id="info-fps">--</span>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <!-- Status row -->
+      <div class="info-row">
+        <div id="status-dot"></div>
+        <span class="info-val status-val" id="status-text">CONNECTING</span>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <!-- Action buttons -->
+      <div class="action-row">
+        <button id="clear-btn" class="action-btn danger">🗑 CLEAR</button>
+        <button id="save-btn"  class="action-btn">💾 SAVE</button>
+      </div>
+
+    </div><!-- end #info-panel -->
+
+    <!-- ══ RIGHT-SIDE PANELS (stacked column, top-right) ═══════════════════ -->
+    <div id="right-panels">
+
+      <!-- COLOUR PALETTE -->
+      <div id="palette-panel">
+        <div class="palette-label">COLOURS <span class="kbd-hint">1–9</span></div>
+        <div id="palette"></div>
+      </div>
+
+      <!-- SHAPE PICKER -->
+      <div id="shape-panel">
+        <div class="palette-label">SHAPE <span class="kbd-hint">Q–I</span></div>
+        <div id="shape-picker"></div>
+      </div>
+
+    </div>
+
+    <!-- ══ GESTURE PILL (bottom-centre) ══════════════════════════════════════ -->
+    <div id="gesture-pill">
+      <span id="gesture-icon">·</span>
+      <span id="gesture-readout">IDLE</span>
+    </div>
+
+    <!-- ══ SHAPE TOAST (slides in bottom-left on snap) ═══════════════════════ -->
+    <div id="shape-toast"></div>
+
+  </div><!-- end #hud -->
+
+  <!-- ══ START / SPLASH SCREEN ════════════════════════════════════════════════ -->
+  <div id="start-screen">
+    <div class="start-inner">
+
+      <div class="splash-logo">LENS<span>DRAW</span>AI</div>
+      <div class="splash-sub">✦ draw light with your hands ✦</div>
+
+      <div class="splash-grid">
+        <div class="splash-card">
+          <div class="card-icon">☝</div>
+          <div class="card-title">POINT</div>
+          <div class="card-desc">Index finger up → draw stroke → auto-snaps to shape</div>
+        </div>
+        <div class="splash-card">
+          <div class="card-icon">🖐</div>
+          <div class="card-title">GRAB</div>
+          <div class="card-desc">Open hand → grab and move any shape in space</div>
+        </div>
+        <div class="splash-card">
+          <div class="card-icon">🤌</div>
+          <div class="card-title">PINCH</div>
+          <div class="card-desc">Pinch thumb + index → OCR scan your writing → spawn shape or text</div>
+        </div>
+        <div class="splash-card">
+          <div class="card-icon">👏</div>
+          <div class="card-title">CLAP</div>
+          <div class="card-desc">Clap both hands together → nearest shape shatters into particles</div>
+        </div>
+      </div>
+
+      <button id="start-btn">▶ &nbsp; INITIALISE</button>
+
+      <div id="start-error"></div>
+      <div id="start-loading" style="display:none">LOADING…</div>
+
+    </div>
+  </div>
+
+  <script>
+    window.addEventListener('error', e => {
+      const el = document.getElementById('start-error');
+      if (el) el.textContent = 'JS ERROR: ' + (e.message || '?');
+    });
+    window.addEventListener('unhandledrejection', e => {
+      const el = document.getElementById('start-error');
+      if (el) el.textContent = 'ERROR: ' + (e.reason?.message || String(e.reason));
+    });
+  </script>
+
+  <!-- Tesseract.js OCR — loaded before main module -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

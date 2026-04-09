@@ -1,0 +1,8 @@
+fastapi==0.116.1
+uvicorn[standard]>=0.29
+websockets>=15.0
+opencv-python>=4.9
+mediapipe>=0.10.30
+torch>=2.7.0
+numpy>=1.26
+loguru>=0.7

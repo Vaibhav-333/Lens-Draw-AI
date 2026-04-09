@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# Trained model weights — too large for git, regenerate with gesture_trainer.py
+backend/models/*.pth
+
+# MediaPipe pre-built models — auto-downloaded on first run
+backend/models/*.task
+backend/models/*.tflite
+
+# Collected training data
+backend/data/
+
+# Secrets / environment
+.env
+.env.*
+*.key
+
+# Node (if ever needed for tooling)
+node_modules/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
